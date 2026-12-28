@@ -112,7 +112,14 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import emailjs from "https://cdn.jsdelivr.net/npm/@emailjs/browser@4/+esm";
     import { firebaseConfig } from "./firebase-config.js";
+
+    const EMAILJS_PUBLIC_KEY = "uR9836Huu6aBd21CF";
+    const EMAILJS_SERVICE_ID = "service_1hi1i6p";
+    const EMAILJS_TEMPLATE_ID = "template_rc244vi";
+
+    emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
@@ -156,15 +163,35 @@
           imageData = await compressImage(imageFile);
         }
 
+        const title = document.getElementById('itemTitle').value.trim();
+        const category = document.getElementById('itemCategory').value;
+        const condition = document.getElementById('itemCondition').value;
+        const description = document.getElementById('itemDesc').value.trim();
+        const contact = document.getElementById('itemContact').value.trim();
+
         await addDoc(collection(db, "donazioni"), {
-          title: document.getElementById('itemTitle').value.trim(),
-          category: document.getElementById('itemCategory').value,
-          condition: document.getElementById('itemCondition').value,
-          description: document.getElementById('itemDesc').value.trim(),
-          contact: document.getElementById('itemContact').value.trim(),
-          imageData: imageData,
+          title,
+          category,
+          condition,
+          description,
+          contact,
+          imageData,
           createdAt: serverTimestamp()
         });
+
+        await emailjs.send(
+          EMAILJS_SERVICE_ID,
+          EMAILJS_TEMPLATE_ID,
+          {
+            title,
+            category,
+            condition,
+            description,
+            contact,
+            has_photo: imageData ? "Sì" : "No"
+          },
+          { publicKey: EMAILJS_PUBLIC_KEY }
+        );
 
         statusMsg.style.color = "#1b7a2c";
         statusMsg.textContent = "Grazie di cuore! La tua proposta è stata inviata agli amministratori.";
@@ -178,9 +205,6 @@
         submitBtn.textContent = "Invia donazione";
       }
     });
-const EMAILJS_PUBLIC_KEY = "uR9836Huu6aBd21CF";
-const EMAILJS_SERVICE_ID = "service_1hi1i6p";
-const EMAILJS_TEMPLATE_ID = "template_rc244vi";
-</script>
+  </script>
 </body>
 </html>
