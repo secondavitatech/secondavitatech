@@ -3,41 +3,45 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ridiamo Vita - Dona PC, Console e Oggetti Tech</title>
+  <title>Seconda Vita Tech - Dona, Riusa, Innova</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <!-- Intestazione blu stile volantino -->
+  <!-- Intestazione stile volantino dark tech -->
   <header class="hero">
-    <div class="container">
-      <h1>HAI UN PC O UNA CONSOLE INUTILIZZATA?</h1>
-      <p class="hero-subtitle">Non buttarli! Caricali qui e diamogli insieme una seconda vita.</p>
+    <div class="container hero-content">
+      <div class="badge">DONA &bull; RIUSA &bull; INNOVA</div>
+      <h1>SECONDA VITA <span class="accent">TECH</span></h1>
+      <p class="hero-subtitle">Non buttare i tuoi dispositivi! Caricali qui e diamo loro una nuova vita insieme.</p>
     </div>
   </header>
 
   <main class="container">
 
-    <!-- Sezione messaggio principale -->
-    <section class="intro">
-      <h2>Hai un oggetto che non usi più e stavi pensando di buttare?</h2>
-      <div class="divider"></div>
-      <p class="highlight-red">NON BUTTARLO!</p>
-      <p class="intro-bold">Dallo a noi, ci farai un regalo enorme!</p>
-      <p>
-        Li useremo per i nostri progetti, per imparare, ripararli e dargli una seconda vita.
-      </p>
-
-      <div class="info-box">
-        <strong>Anche se sono vecchi, rotti o lenti, vanno benissimo!</strong><br>
-        Ogni pezzo può servire.
+    <!-- Tre pilastri dal volantino -->
+    <section class="pillars">
+      <div class="pillar-card">
+        <div class="pillar-icon">🌱</div>
+        <h3>Aiuti l'ambiente</h3>
+        <p>Riduci i rifiuti elettronici dando valore a ciò che non usi più.</p>
+      </div>
+      <div class="pillar-card">
+        <div class="pillar-icon">💙</div>
+        <h3>Condividi la tecnologia</h3>
+        <p>Li usiamo per progetti, riparazioni e per imparare.</p>
+      </div>
+      <div class="pillar-card">
+        <div class="pillar-icon">⭐</div>
+        <h3>Fai la differenza</h3>
+        <p>Anche se vecchi, lenti o rotti: ogni pezzo può servire.</p>
       </div>
     </section>
 
     <!-- Modulo per caricare gli oggetti -->
-    <section class="upload-section">
-      <h3>Carica un oggetto che vuoi donare</h3>
-      <p style="text-align:center; margin-bottom:20px; color:#555;">
+    <section class="upload-section card-glow">
+      <h2>Carica un oggetto che vuoi <span class="accent">donare</span></h2>
+      <p class="section-sub">
         Foto e contatti arriveranno <strong>in privato solo agli amministratori</strong>.
       </p>
 
@@ -76,8 +80,8 @@
 
         <div class="form-row">
           <div class="form-group">
-            <label for="itemContact">Tuo contatto (telefono o email) *</label>
-            <input type="text" id="itemContact" placeholder="Es. 333 1234567 o nome@email.it" required>
+            <label for="itemContact">Tuo contatto (nome, telefono o email) *</label>
+            <input type="text" id="itemContact" placeholder="Es. Marco - 333 1234567 o nome@email.it" required>
           </div>
 
           <div class="form-group">
@@ -87,31 +91,45 @@
         </div>
 
         <button type="submit" id="submitBtn" class="btn-primary">Invia donazione</button>
-        <p id="statusMsg" style="text-align:center; margin-top:12px; font-weight:600;"></p>
+        <p id="statusMsg" class="status-msg"></p>
       </form>
     </section>
 
-    <!-- Box contatti stile volantino -->
+    <!-- Sezione "Le tue donazioni" con conferma consegna -->
+    <section id="myDonationsSection" class="my-donations card-glow" style="display: none;">
+      <h2>Le tue <span class="accent">donazioni</span></h2>
+      <p class="section-sub">Dopo aver consegnato il pacco, clicca il pulsante qui sotto per avvisarci.</p>
+      <div id="myDonationsList" class="donations-list"></div>
+    </section>
+
+    <!-- Box contatti aggiornato con email -->
     <section class="contact-card">
-      <p>Contattaci con un messaggio o una chiamata:</p>
-      <a href="tel:1234567890" class="phone-number">1234567890</a>
+      <p>Per maggiori informazioni potete contattarci su</p>
+      <a href="mailto:secondavitatech@gmail.com" class="contact-email">secondavitatech@gmail.com</a>
     </section>
 
   </main>
 
   <footer class="footer">
     <div class="container">
-      <p class="thanks">Grazie di cuore!</p>
-      <p>Ridiamo vita insieme a ciò che non usi più.</p>
+      <p class="thanks">La tecnologia non si ferma, <span class="accent">si rinnova.</span></p>
+      <p>Grazie di cuore per il tuo contributo!</p>
       <p style="margin-top:15px; font-size:0.85rem;">
-        <a href="admin.html" style="color:#1c6cc4;">Area Amministratori</a>
+        <a href="admin.html" class="admin-link">Area Amministratori</a>
       </p>
     </div>
   </footer>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      doc,
+      updateDoc,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
     import emailjs from "https://cdn.jsdelivr.net/npm/@emailjs/browser@4/+esm";
     import { firebaseConfig } from "./firebase-config.js";
 
@@ -127,6 +145,109 @@
     const form = document.getElementById('itemForm');
     const statusMsg = document.getElementById('statusMsg');
     const submitBtn = document.getElementById('submitBtn');
+    const myDonationsSection = document.getElementById('myDonationsSection');
+    const myDonationsList = document.getElementById('myDonationsList');
+
+    const STORAGE_KEY = 'svt_my_donations';
+
+    function getMyDonations() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveMyDonations(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function renderMyDonations() {
+      const list = getMyDonations();
+      if (list.length === 0) {
+        myDonationsSection.style.display = 'none';
+        return;
+      }
+
+      myDonationsSection.style.display = 'block';
+      myDonationsList.innerHTML = '';
+
+      list.forEach((item) => {
+        const card = document.createElement('div');
+        card.className = 'donation-item';
+
+        const info = document.createElement('div');
+        info.innerHTML = `
+          <strong>${escapeHtml(item.title)}</strong>
+          <div class="donation-meta">${escapeHtml(item.category)} &bull; ${escapeHtml(item.condition)}</div>
+          <div class="donation-meta">Contatto: ${escapeHtml(item.contact)}</div>
+        `;
+
+        const action = document.createElement('div');
+        if (item.delivered) {
+          const badge = document.createElement('span');
+          badge.className = 'delivered-badge';
+          badge.textContent = '✓ Pacco consegnato';
+          action.appendChild(badge);
+        } else {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn-delivered';
+          btn.textContent = 'Pacco consegnato';
+          btn.addEventListener('click', () => confirmDelivery(item, btn));
+          action.appendChild(btn);
+        }
+
+        card.appendChild(info);
+        card.appendChild(action);
+        myDonationsList.appendChild(card);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function confirmDelivery(item, btn) {
+      btn.disabled = true;
+      btn.textContent = 'Conferma in corso...';
+
+      try {
+        await updateDoc(doc(db, 'donazioni', item.id), {
+          status: 'consegnato',
+          deliveredAt: serverTimestamp()
+        });
+
+        await emailjs.send(
+          EMAILJS_SERVICE_ID,
+          EMAILJS_TEMPLATE_ID,
+          {
+            title: `[CONSEGNATO] ${item.title}`,
+            category: item.category,
+            condition: item.condition,
+            description: `CONFERMA CONSEGNA: Il pacco di ${item.contact} (${item.title}) è stato consegnato!`,
+            contact: item.contact,
+            has_photo: 'Conferma consegna'
+          },
+          { publicKey: EMAILJS_PUBLIC_KEY }
+        );
+
+        const list = getMyDonations().map((d) =>
+          d.id === item.id ? { ...d, delivered: true } : d
+        );
+        saveMyDonations(list);
+        renderMyDonations();
+      } catch (err) {
+        console.error(err);
+        btn.disabled = false;
+        btn.textContent = 'Pacco consegnato';
+        alert('Errore durante la conferma. Riprova tra poco.');
+      }
+    }
 
     function compressImage(file, maxWidth = 800, quality = 0.7) {
       return new Promise((resolve, reject) => {
@@ -169,13 +290,14 @@
         const description = document.getElementById('itemDesc').value.trim();
         const contact = document.getElementById('itemContact').value.trim();
 
-        await addDoc(collection(db, "donazioni"), {
+        const docRef = await addDoc(collection(db, "donazioni"), {
           title,
           category,
           condition,
           description,
           contact,
           imageData,
+          status: "in_attesa",
           createdAt: serverTimestamp()
         });
 
@@ -193,11 +315,23 @@
           { publicKey: EMAILJS_PUBLIC_KEY }
         );
 
-        statusMsg.style.color = "#1b7a2c";
-        statusMsg.textContent = "Grazie di cuore! La tua proposta è stata inviata agli amministratori.";
+        const list = getMyDonations();
+        list.unshift({
+          id: docRef.id,
+          title,
+          category,
+          condition,
+          contact,
+          delivered: false
+        });
+        saveMyDonations(list);
+        renderMyDonations();
+
+        statusMsg.style.color = "#38bdf8";
+        statusMsg.textContent = "Grazie di cuore! La tua donazione è stata inviata. Quando consegni il pacco, clicca 'Pacco consegnato' qui sotto.";
         form.reset();
       } catch (err) {
-        statusMsg.style.color = "#c62828";
+        statusMsg.style.color = "#f87171";
         statusMsg.textContent = "Errore durante l'invio. Riprova.";
         console.error(err);
       } finally {
@@ -205,6 +339,8 @@
         submitBtn.textContent = "Invia donazione";
       }
     });
+
+    renderMyDonations();
   </script>
 </body>
 </html>
