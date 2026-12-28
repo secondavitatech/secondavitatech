@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Area Amministratori - Ridiamo Vita</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="hero">
+    <div class="container">
+      <h1>AREA AMMINISTRATORI</h1>
+      <p class="hero-subtitle">Gestione privata delle donazioni ricevute</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="loginSection" class="upload-section" style="max-width:460px; margin:40px auto;">
+      <h3>Accedi</h3>
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="adminEmail">Email</label>
+          <input type="email" id="adminEmail" required>
+        </div>
+        <div class="form-group">
+          <label for="adminPassword">Password</label>
+          <input type="password" id="adminPassword" required style="width:100%; padding:10px 12px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:1rem;">
+        </div>
+        <button type="submit" class="btn-primary">Entra</button>
+        <p id="loginError" style="color:#c62828; text-align:center; margin-top:10px; font-weight:600;"></p>
+      </form>
+    </section>
+
+    <section id="adminPanel" style="display:none; margin:30px 0;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:10px;">
+        <h3 style="color:#1c6cc4; font-size:1.5rem;">Donazioni ricevute</h3>
+        <div>
+          <a href="index.html" style="margin-right:15px; color:#1c6cc4; font-weight:600;">Vai al sito</a>
+          <button id="logoutBtn" class="btn-delete" style="font-size:1rem;">Esci</button>
+        </div>
+      </div>
+      <div id="itemsList" class="items-grid"></div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, query, orderBy, getDocs, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { firebaseConfig } from "./firebase-config.js";
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const loginSection = document.getElementById('loginSection');
+    const adminPanel = document.getElementById('adminPanel');
+    const loginForm = document.getElementById('loginForm');
+    const loginError = document.getElementById('loginError');
+    const itemsList = document.getElementById('itemsList');
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        loginSection.style.display = 'none';
+        adminPanel.style.display = 'block';
+        loadDonations();
+      } else {
+        loginSection.style.display = 'block';
+        adminPanel.style.display = 'none';
+      }
+    });
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      loginError.textContent = "";
+      try {
+        await signInWithEmailAndPassword(
+          auth,
+          document.getElementById('adminEmail').value.trim(),
+          document.getElementById('adminPassword').value
+        );
+      } catch (err) {
+        loginError.textContent = "Email o password non corrette.";
+      }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => signOut(auth));
+
+    async function loadDonations() {
+      itemsList.innerHTML = '<p style="grid-column:1/-1; text-align:center;">Caricamento...</p>';
+      const q = query(collection(db, "donazioni"), orderBy("createdAt", "desc"));
+      const snapshot = await getDocs(q);
+
+      if (snapshot.empty) {
+        itemsList.innerHTML = '<p style="grid-column:1/-1; text-align:center; color:#666;">Nessuna donazione ancora arrivata.</p>';
+        return;
+      }
+
+      itemsList.innerHTML = '';
+      for (const d of snapshot.docs) {
+        const item = d.data();
+        const imgUrl = item.imageData || 'https://placehold.co/400x250/e6f0fa/1c6cc4?text=Nessuna+Foto';
+
+        const card = document.createElement('div');
+        card.className = 'item-card';
+        card.innerHTML = `
+          <img src="${imgUrl}" alt="Foto oggetto" style="cursor:pointer;">
+          <div class="item-content">
+            <div class="badges">
+              <span class="badge"></span>
+              <span class="badge badge-condition"></span>
+            </div>
+            <h4></h4>
+            <p class="item-desc"></p>
+            <div class="item-contact">
+              <span></span>
+              <button class="btn-delete">Elimina</button>
+            </div>
+          </div>
+        `;
+
+        card.querySelector('img').addEventListener('click', () => {
+          const w = window.open();
+          if (w) w.document.write(`<img src="${imgUrl}" style="max-width:100%; height:auto;">`);
+        });
+
+        card.querySelectorAll('.badge')[0].textContent = item.category;
+        card.querySelectorAll('.badge')[1].textContent = item.condition;
+        card.querySelector('h4').textContent = item.title;
+        card.querySelector('.item-desc').textContent = item.description || 'Nessuna descrizione.';
+        card.querySelector('.item-contact span').textContent = `Contatto: ${item.contact}`;
+
+        card.querySelector('.btn-delete').addEventListener('click', async () => {
+          if (!confirm('Vuoi eliminare questa donazione?')) return;
+          await deleteDoc(doc(db, "donazioni", d.id));
+          loadDonations();
+        });
+
+        itemsList.appendChild(card);
+      }
+    }
+  </script>
+</body>
+</html>
