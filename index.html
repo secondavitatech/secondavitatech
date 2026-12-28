@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ridiamo Vita - Dona PC, Console e Oggetti Tech</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Intestazione blu stile volantino -->
+  <header class="hero">
+    <div class="container">
+      <h1>HAI UN PC O UNA CONSOLE INUTILIZZATA?</h1>
+      <p class="hero-subtitle">Non buttarli! Caricali qui e diamogli insieme una seconda vita.</p>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- Sezione messaggio principale -->
+    <section class="intro">
+      <h2>Hai un oggetto che non usi più e stavi pensando di buttare?</h2>
+      <div class="divider"></div>
+      <p class="highlight-red">NON BUTTARLO!</p>
+      <p class="intro-bold">Dallo a noi, ci farai un regalo enorme!</p>
+      <p>
+        Li useremo per i nostri progetti, per imparare, ripararli e dargli una seconda vita.
+      </p>
+
+      <div class="info-box">
+        <strong>Anche se sono vecchi, rotti o lenti, vanno benissimo!</strong><br>
+        Ogni pezzo può servire.
+      </div>
+    </section>
+
+    <!-- Modulo per caricare gli oggetti -->
+    <section class="upload-section">
+      <h3>Carica un oggetto che vuoi donare</h3>
+      <p style="text-align:center; margin-bottom:20px; color:#555;">
+        Foto e contatti arriveranno <strong>in privato solo agli amministratori</strong>.
+      </p>
+
+      <form id="itemForm">
+        <div class="form-group">
+          <label for="itemTitle">Nome dell'oggetto *</label>
+          <input type="text" id="itemTitle" placeholder="Es. PlayStation 2, PC portatile Asus, vecchio monitor..." required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="itemCategory">Categoria</label>
+            <select id="itemCategory">
+              <option value="PC / Notebook">PC / Notebook</option>
+              <option value="Console">Console</option>
+              <option value="Componenti">Componenti (RAM, dischi, cavi...)</option>
+              <option value="Accessori">Accessori (mouse, tastiere, pad)</option>
+              <option value="Altro">Altro</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="itemCondition">Condizioni</label>
+            <select id="itemCondition">
+              <option value="Funzionante">Funzionante</option>
+              <option value="Lento / Vecchio">Lento / Vecchio</option>
+              <option value="Da riparare / Rotto">Da riparare / Rotto</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="itemDesc">Descrizione (facoltativa)</label>
+          <textarea id="itemDesc" rows="3" placeholder="Scrivi qualche dettaglio in più (es. manca il caricatore, si accende ma è lento...)"></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="itemContact">Tuo contatto (telefono o email) *</label>
+            <input type="text" id="itemContact" placeholder="Es. 333 1234567 o nome@email.it" required>
+          </div>
+
+          <div class="form-group">
+            <label for="itemImage">Foto dell'oggetto (facoltativa)</label>
+            <input type="file" id="itemImage" accept="image/*">
+          </div>
+        </div>
+
+        <button type="submit" id="submitBtn" class="btn-primary">Invia donazione</button>
+        <p id="statusMsg" style="text-align:center; margin-top:12px; font-weight:600;"></p>
+      </form>
+    </section>
+
+    <!-- Box contatti stile volantino -->
+    <section class="contact-card">
+      <p>Contattaci con un messaggio o una chiamata:</p>
+      <a href="tel:1234567890" class="phone-number">1234567890</a>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p class="thanks">Grazie di cuore!</p>
+      <p>Ridiamo vita insieme a ciò che non usi più.</p>
+      <p style="margin-top:15px; font-size:0.85rem;">
+        <a href="admin.html" style="color:#1c6cc4;">Area Amministratori</a>
+      </p>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { firebaseConfig } from "./firebase-config.js";
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const form = document.getElementById('itemForm');
+    const statusMsg = document.getElementById('statusMsg');
+    const submitBtn = document.getElementById('submitBtn');
+
+    function compressImage(file, maxWidth = 800, quality = 0.7) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(1, maxWidth / img.width);
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Invio in corso...";
+      statusMsg.textContent = "";
+
+      try {
+        const imageFile = document.getElementById('itemImage').files[0];
+        let imageData = "";
+
+        if (imageFile) {
+          imageData = await compressImage(imageFile);
+        }
+
+        await addDoc(collection(db, "donazioni"), {
+          title: document.getElementById('itemTitle').value.trim(),
+          category: document.getElementById('itemCategory').value,
+          condition: document.getElementById('itemCondition').value,
+          description: document.getElementById('itemDesc').value.trim(),
+          contact: document.getElementById('itemContact').value.trim(),
+          imageData: imageData,
+          createdAt: serverTimestamp()
+        });
+
+        statusMsg.style.color = "#1b7a2c";
+        statusMsg.textContent = "Grazie di cuore! La tua proposta è stata inviata agli amministratori.";
+        form.reset();
+      } catch (err) {
+        statusMsg.style.color = "#c62828";
+        statusMsg.textContent = "Errore durante l'invio. Riprova.";
+        console.error(err);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Invia donazione";
+      }
+    });
+  </script>
+</body>
+</html>
+const EMAILJS_PUBLIC_KEY = "uR9836Huu6aBd21CF";
+const EMAILJS_SERVICE_ID = "service_1hi1i6p";
+const EMAILJS_TEMPLATE_ID = "template_rc244vi";
