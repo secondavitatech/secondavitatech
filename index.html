@@ -8,7 +8,6 @@
 </head>
 <body>
 
-  <!-- Intestazione stile volantino dark tech -->
   <header class="hero">
     <div class="container hero-content">
       <div class="badge">DONA &bull; RIUSA &bull; INNOVA</div>
@@ -19,7 +18,6 @@
 
   <main class="container">
 
-    <!-- Tre pilastri dal volantino -->
     <section class="pillars">
       <div class="pillar-card">
         <div class="pillar-icon">🌱</div>
@@ -38,7 +36,6 @@
       </div>
     </section>
 
-    <!-- Modulo per caricare gli oggetti -->
     <section class="upload-section card-glow">
       <h2>Carica un oggetto che vuoi <span class="accent">donare</span></h2>
       <p class="section-sub">
@@ -95,14 +92,12 @@
       </form>
     </section>
 
-    <!-- Sezione "Le tue donazioni" con conferma consegna -->
     <section id="myDonationsSection" class="my-donations card-glow" style="display: none;">
       <h2>Le tue <span class="accent">donazioni</span></h2>
       <p class="section-sub">Dopo aver consegnato il pacco, clicca il pulsante qui sotto per avvisarci.</p>
       <div id="myDonationsList" class="donations-list"></div>
     </section>
 
-    <!-- Box contatti aggiornato con email -->
     <section class="contact-card">
       <p>Per maggiori informazioni potete contattarci su</p>
       <a href="mailto:secondavitatech@gmail.com" class="contact-email">secondavitatech@gmail.com</a>
@@ -162,6 +157,14 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
     }
 
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
     function renderMyDonations() {
       const list = getMyDonations();
       if (list.length === 0) {
@@ -176,52 +179,62 @@
         const card = document.createElement('div');
         card.className = 'donation-item';
 
-        const info = document.createElement('div');
-        info.innerHTML = `
-          <strong>${escapeHtml(item.title)}</strong>
-          <div class="donation-meta">${escapeHtml(item.category)} &bull; ${escapeHtml(item.condition)}</div>
-          <div class="donation-meta">Contatto: ${escapeHtml(item.contact)}</div>
+        card.innerHTML = `
+          <div>
+            <div class="donation-header">
+              <strong class="donation-title">${escapeHtml(item.title)}</strong>
+              <span class="donation-chip">${escapeHtml(item.category)}</span>
+            </div>
+            <div class="donation-grid">
+              <div>
+                <span class="donation-field-label">Condizioni</span>
+                <span class="donation-field-value">${escapeHtml(item.condition)}</span>
+              </div>
+              <div>
+                <span class="donation-field-label">Stato</span>
+                <span class="donation-field-value">In attesa</span>
+              </div>
+              <div style="grid-column: 1 / -1;">
+                <span class="donation-field-label">Contatto</span>
+                <span class="donation-field-value">${escapeHtml(item.contact)}</span>
+              </div>
+            </div>
+          </div>
+          <div class="donation-footer"></div>
         `;
 
-        const action = document.createElement('div');
-        if (item.delivered) {
-          const badge = document.createElement('span');
-          badge.className = 'delivered-badge';
-          badge.textContent = '✓ Pacco consegnato';
-          action.appendChild(badge);
-        } else {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'btn-delivered';
-          btn.textContent = 'Pacco consegnato';
-          btn.addEventListener('click', () => confirmDelivery(item, btn));
-          action.appendChild(btn);
-        }
+        const footer = card.querySelector('.donation-footer');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-delivered';
+        btn.textContent = 'Pacco consegnato';
+        btn.addEventListener('click', () => confirmDelivery(item, btn));
+        footer.appendChild(btn);
 
-        card.appendChild(info);
-        card.appendChild(action);
         myDonationsList.appendChild(card);
       });
-    }
-
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
     }
 
     async function confirmDelivery(item, btn) {
       btn.disabled = true;
       btn.textContent = 'Conferma in corso...';
 
+      // 1. Aggiorna lo stato su Firestore
       try {
         await updateDoc(doc(db, 'donazioni', item.id), {
           status: 'consegnato',
           deliveredAt: serverTimestamp()
         });
+      } catch (err) {
+        console.error('Errore Firestore updateDoc:', err);
+        btn.disabled = false;
+        btn.textContent = 'Pacco consegnato';
+        alert('Errore durante la conferma su Firestore. Riprova tra poco.');
+        return;
+      }
 
+      // 2. Invia email di conferma agli admin
+      try {
         await emailjs.send(
           EMAILJS_SERVICE_ID,
           EMAILJS_TEMPLATE_ID,
@@ -235,18 +248,14 @@
           },
           { publicKey: EMAILJS_PUBLIC_KEY }
         );
-
-        const list = getMyDonations().map((d) =>
-          d.id === item.id ? { ...d, delivered: true } : d
-        );
-        saveMyDonations(list);
-        renderMyDonations();
       } catch (err) {
-        console.error(err);
-        btn.disabled = false;
-        btn.textContent = 'Pacco consegnato';
-        alert('Errore durante la conferma. Riprova tra poco.');
+        console.error('Errore EmailJS conferma:', err);
       }
+
+      // 3. Rimuovi la donazione dall'area personale dell'utente
+      const list = getMyDonations().filter((d) => d.id !== item.id);
+      saveMyDonations(list);
+      renderMyDonations();
     }
 
     function compressImage(file, maxWidth = 800, quality = 0.7) {
@@ -321,13 +330,12 @@
           title,
           category,
           condition,
-          contact,
-          delivered: false
+          contact
         });
         saveMyDonations(list);
         renderMyDonations();
 
-        statusMsg.style.color = "#38bdf8";
+        statusMsg.style.color = "#67d1ff";
         statusMsg.textContent = "Grazie di cuore! La tua donazione è stata inviata. Quando consegni il pacco, clicca 'Pacco consegnato' qui sotto.";
         form.reset();
       } catch (err) {
